@@ -12,6 +12,8 @@ import { ModulesModule } from './modules/modules.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { FilesService } from './files/files.service.js';
+import { SalesModule } from './sales/sales.module.js';
+import { SuppliersModule } from './suppliers/suppliers.module.js';
 import { FilesModule } from './files/files.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -26,11 +28,16 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     // Distributed tracing, auto-correlated logs, request/job metrics, error
     // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com
-    ObserveModule.forRoot({
-      appKey: 'YOUR_APP_KEY',
-      appSecret: 'YOUR_APP_SECRET',
-      serviceId: 'sistema-venta-api',
-    }),
+    // En Vercel (serverless) el worker de telemetría no aplica y bloquea el arranque.
+    ...(process.env.VERCEL
+      ? []
+      : [
+          ObserveModule.forRoot({
+            appKey: 'YOUR_APP_KEY',
+            appSecret: 'YOUR_APP_SECRET',
+            serviceId: 'sistema-venta-api',
+          }),
+        ]),
     CategoriesModule,
     PrismaModule,
     UsersModule,
@@ -41,6 +48,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     ProductsModule,
     FilesModule,
+    SalesModule,
+    SuppliersModule,
   ],
   controllers: [AppController],
   providers: [AppService, FilesService],

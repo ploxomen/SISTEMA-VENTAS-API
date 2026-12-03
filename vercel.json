@@ -1,0 +1,4 @@
+{
+  "buildCommand": "npx prisma generate && npx nest build",
+  "regions": ["gru1"]
+}

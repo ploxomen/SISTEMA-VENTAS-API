@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateBrandDto } from './dto/create-brand.dto.js';
 import { UpdateBrandDto } from './dto/update-brand.dto.js';
 import { Brand } from '../generated/prisma/client.js';
@@ -16,6 +16,12 @@ export class BrandsService {
   async create(
     createBrandDto: CreateBrandDto,
   ): Promise<ApiResourcesResponse<Brand>> {
+    const exists = await this.prisma.brand.findFirst({
+      where: { name: { equals: createBrandDto.name, mode: 'insensitive' } },
+    });
+    if (exists) {
+      throw new ConflictException('Ya existe una marca con ese nombre');
+    }
     const brand = await this.prisma.brand.create({
       data: createBrandDto,
     });

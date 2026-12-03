@@ -11,6 +11,13 @@ enum TypeSupplier {
   EMPRESA
   PERSONA_NATURAL
 }
+enum PaymentMethod {
+  CASH
+  YAPE
+  PLIN
+  DIGITAL_WALLET
+  TRANSFER
+}
 enum StatusUser {
   ONLINE
   DISABLED
@@ -22,7 +29,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -64,6 +71,7 @@ model User {
   updatedAt DateTime @updatedAt
   userRoles   UserRole[]
   refreshTokens RefreshToken[]
+  sales Sale[]
   @@map("users")
 }
 
@@ -167,6 +175,7 @@ model Product {
   updatedAt DateTime @updatedAt
   productLote ProductLote[]
   productImg ProductImg[]
+  saleItems SaleItem[]
   @@map("product")
 }
 model ProductImg {
@@ -189,6 +198,7 @@ model ProductLote {
   expirationDate DateTime @db.Date
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  saleItemLots SaleItemLot[]
   @@map("product_lote")
 }
 
@@ -201,4 +211,67 @@ model Supplier {
   phone String?
   cellphone String 
   status StatusGlobal @default(ENABLED)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+}
+
+model Sale {
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  user      User          @relation(fields: [userId], references: [id])
+  subtotal  Decimal       @db.Decimal(10, 2)
+  tax       Decimal       @db.Decimal(10, 2)
+  total     Decimal       @db.Decimal(10, 2)
+  items     SaleItem[]
+  payments  SalePayment[]
+  createdAt DateTime      @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("sales")
+}
+
+model SaleItem {
+  id          Int           @id @default(autoincrement())
+  saleId      Int
+  sale        Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId   Int
+  product     Product       @relation(fields: [productId], references: [id])
+  productName String
+  quantity    Int
+  unitPrice   Decimal       @db.Decimal(10, 2)
+  subtotal    Decimal       @db.Decimal(10, 2)
+  lots        SaleItemLot[]
+
+  @@index([saleId])
+  @@index([productId])
+  @@map("sale_items")
+}
+
+model SaleItemLot {
+  id         Int          @id @default(autoincrement())
+  saleItemId Int
+  saleItem   SaleItem     @relation(fields: [saleItemId], references: [id], onDelete: Cascade)
+  // El lote puede eliminarse al editar el producto: se conserva el número como historial.
+  lotId      Int?
+  lot        ProductLote? @relation(fields: [lotId], references: [id], onDelete: SetNull)
+  lotNumber  String
+  quantity   Int
+
+  @@index([saleItemId])
+  @@map("sale_item_lots")
+}
+
+model SalePayment {
+  id             Int           @id @default(autoincrement())
+  saleId         Int
+  sale           Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  method         PaymentMethod
+  amount         Decimal       @db.Decimal(10, 2)
+  receivedAmount Decimal?      @db.Decimal(10, 2)
+  changeAmount   Decimal?      @db.Decimal(10, 2)
+  reference      String?
+
+  @@index([saleId])
+  @@map("sale_payments")
 }

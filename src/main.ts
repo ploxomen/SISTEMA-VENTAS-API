@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    instrument: ObserveInstrument,
+    instrument: process.env.VERCEL ? undefined : ObserveInstrument,
   });
   // Habilitar CORS para permitir peticiones desde tu frontend
   app.enableCors({
@@ -29,4 +29,4 @@ async function bootstrap() {
   );
   await app.listen(process.env.PORT ?? 3000);
 }
-await bootstrap();
+void bootstrap();

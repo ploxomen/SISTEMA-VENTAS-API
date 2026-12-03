@@ -8,4 +8,6 @@ export const AppModules = {
   ROLES: '/dashboard/role',
   CATEGORIES: '/dashboard/categorie',
   BRANDS: '/dashboard/brand',
+  POS: '/dashboard/pos',
+  SUPPLIERS: '/dashboard/supplier',
 } as const;
